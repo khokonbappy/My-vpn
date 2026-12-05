@@ -16,6 +16,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unzip project archive
+        run: |
+          unzip -o -q "*.zip"
+          if [ ! -f "gradlew" ]; then
+            SUBDIR=$(find . -maxdepth 3 -name "gradlew" -printf "%h\n" | head -n 1)
+            if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "." ]; then
+              cp -rn "$SUBDIR"/* . 2>/dev/null || true
+              cp -rn "$SUBDIR"/.[!.]* . 2>/dev/null || true
+            fi
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
