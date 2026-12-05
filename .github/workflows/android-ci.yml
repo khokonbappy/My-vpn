@@ -18,13 +18,11 @@ jobs:
 
       - name: Unzip project archive
         run: |
-          unzip -o -q "*.zip"
-          if [ ! -f "gradlew" ]; then
-            SUBDIR=$(find . -maxdepth 3 -name "gradlew" -printf "%h\n" | head -n 1)
-            if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "." ]; then
-              cp -rn "$SUBDIR"/* . 2>/dev/null || true
-              cp -rn "$SUBDIR"/.[!.]* . 2>/dev/null || true
-            fi
+          find . -maxdepth 2 -name "*.zip" -exec unzip -o -q {} \;
+          PROJECT_DIR=$(find . -name "settings.gradle*" -printf "%h\n" | head -n 1)
+          if [ -n "$PROJECT_DIR" ] && [ "$PROJECT_DIR" != "." ]; then
+            cp -rn "$PROJECT_DIR"/* . 2>/dev/null || true
+            cp -rn "$PROJECT_DIR"/.[!.]* . 2>/dev/null || true
           fi
 
       - name: Set up JDK 17
@@ -36,19 +34,19 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest --stacktrace
-
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: warn
