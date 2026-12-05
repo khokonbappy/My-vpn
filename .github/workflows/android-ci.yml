@@ -16,14 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project archive
+      - name: Unzip & fix permissions
         run: |
-          find . -maxdepth 2 -name "*.zip" -exec unzip -o -q {} \;
-          PROJECT_DIR=$(find . -name "settings.gradle*" -printf "%h\n" | head -n 1)
-          if [ -n "$PROJECT_DIR" ] && [ "$PROJECT_DIR" != "." ]; then
-            cp -rn "$PROJECT_DIR"/* . 2>/dev/null || true
-            cp -rn "$PROJECT_DIR"/.[!.]* . 2>/dev/null || true
-          fi
+          unzip -o -q Compressedfile.zip
+          chmod -R u+rwX .
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -36,6 +32,8 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          PROJECT_DIR=$(find . -name "settings.gradle*" -printf "%h\n" | head -n 1)
+          cd "$PROJECT_DIR"
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
             ./gradlew assembleDebug --stacktrace
